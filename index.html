@@ -510,12 +510,12 @@ function record(){
 
 /* ---- voice and sounds ---- */
 // the sweetest Indian English voices first: Neerja is in Microsoft Edge, Heera comes with Windows
-const RANK=[/neerja.*(natural|online)/i,/neerja/i,/(natural|online).*english \(india\)/i,/heera|veena|isha|sangeeta/i];
-const MALE=/prabhat|ravi|rishi/i;
+const RANK=[/neerja.*(natural|online)/i,/neerja/i,/(natural|online).*english \(india\)/i,/heera|veena|isha|sangeeta/i,/google uk english female/i,/zira|hazel|susan|samantha|jenny|aria/i];
+const MALE=/prabhat|ravi|rishi|david|mark|george|james|guy|ryan|\bmale/i;
 let offline=false; // the best voices need internet; without it, use the ones on the computer
 function voices(){
   const vs=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en/i.test(v.lang)&&!(offline&&!v.localService));
-  const rank=v=>{const i=RANK.findIndex(x=>x.test(v.name));return(i<0?RANK.length:i)+(/en[-_]IN/i.test(v.lang)?0:10)+(MALE.test(v.name)?5:0)+(/natural/i.test(v.name)?-.5:0)};
+  const rank=v=>{const i=RANK.findIndex(x=>x.test(v.name));return(i<0?RANK.length:i)+(/en[-_]IN/i.test(v.lang)?0:10)+(MALE.test(v.name)?20:0)+(/natural/i.test(v.name)?-.5:0)};
   return vs.map(v=>[rank(v),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 }
 // one sentence at a time with a small gap, slowly, like a teacher

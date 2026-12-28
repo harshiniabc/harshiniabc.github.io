@@ -496,27 +496,12 @@ const PHOTOS=[...document.querySelectorAll('#photos img')].map(i=>i.src);
 const later=(f,ms)=>{const e=epoch;setTimeout(()=>{if(e===epoch)f()},ms)};
 // a shuffled bag gives every item a turn before any repeats
 function draw(name,all){let b=bags[name];if(!b?.length)b=bags[name]=shuffle(all.slice());return b.pop()}
-/* Each game remembers its level (0 to 3) on this device. Five first-try answers move it up; two hard questions in a row move it down. */
-let LV={};try{LV=JSON.parse(localStorage.getItem('harshini-levels'))||{}}catch{}
+/* Each game has a level (0 to 3), kept only while the page is open: nothing is saved on the device. Five first-try answers move it up; two hard questions in a row move it down. */
+let LV={};
 function score(){
   const s=LV[game]??={l:0,up:0,down:0};
   if(!miss){s.down=0;if(++s.up>=5&&s.l<3){s.l++;s.up=0}}
   else if(miss>1){s.up=0;if(++s.down>=2){s.down=0;s.l=Math.max(0,s.l-1)}}
-  try{localStorage.setItem('harshini-levels',JSON.stringify(LV))}catch{}
-}
-
-/* ---- a record of how she plays. It stays in this browser and is never sent anywhere ---- */
-let REC={};try{REC=JSON.parse(localStorage.getItem('harshini-record'))||{}}catch{}
-let wrong=[],since=0;
-// for each game and answer: times asked, right at the first try, wrong tries, seconds, what she chose instead
-function record(){
-  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const D=((REC.days??={})[day]??={})[game]??={n:0,first:0},key=`${game}: ${target||'finished'}`;
-  const I=(REC.items??={})[key]??={n:0,first:0,miss:0,sec:0,chose:{},last:''};
-  D.n++;I.n++;I.last=day;if(!miss){D.first++;I.first++}
-  I.miss+=miss;I.sec+=Math.min(60,Math.round((Date.now()-since)/1000));
-  for(const w of wrong)I.chose[w]=(I.chose[w]||0)+1;
-  try{localStorage.setItem('harshini-record',JSON.stringify(REC))}catch{}
 }
 
 /* ---- voice and sounds ---- */
@@ -862,13 +847,13 @@ function dots(){$('stars').innerHTML=STAR.repeat(5);[...$('stars').children].for
 function next(){
   epoch++;cancelAnimationFrame(frame);
   $('win').hidden=true;$('stage').replaceChildren();dots();
-  miss=0;wrong=[];since=Date.now();target='';onGood=onKey=onTouch=onFit=null;goodWait=0;busy=false;
+  miss=0;target='';onGood=onKey=onTouch=onFit=null;goodWait=0;busy=false;
   GAMES[game](LV[game]?.l??0);
 }
 function good(b,text){
   if(text==null){text=onGood(b);if(text==null){busy=true;return}}
   busy=true;b?.classList.remove('hint');b?.classList.add('yes');
-  record();score();stars++;round++;
+  score();stars++;round++;
   [...$('stars').children].forEach((s,i)=>s.classList.toggle('on',i<=(stars-1)%5));
   cheer();confetti(16);write(text);$('ask').className='said';
   const t=`${PRAISE[rnd(PRAISE.length)]} ${text.replace(/\*/g,'')}`;
@@ -879,7 +864,6 @@ function bad(b){
   if(b){b.classList.remove('no');b.getBoundingClientRect();b.classList.add('no')}
   tone(200,0,.18,'sine');
   const v=b?.dataset.v,name=game==='small-letters'?`small ${v?.toUpperCase()}`:v;
-  if(v)wrong.push(v);
   // after two misses the right one glows
   if(++miss>=2)find(target)?.classList.add('hint');
   // name what she pressed, when that name makes sense on its own
